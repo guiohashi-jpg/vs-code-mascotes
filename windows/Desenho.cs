@@ -34,7 +34,7 @@ static class Art
     }
     static double D(string s) { return double.Parse(s, CultureInfo.InvariantCulture); }
     public static int Frames(string who, string pose) { int c; return count.TryGetValue(who + "." + pose, out c) ? c : 1; }
-    public static void Forget() { ready.Clear(); }
+    public static void Forget() { ready.Clear(); kept = 0; } static long kept; // pontos guardados na memória
     // z = pixels da tela por célula. Cada quadro é aberto só quando aparece pela primeira vez.
     public static Sprite Get(string k, bool flip, double z)
     {
@@ -49,7 +49,8 @@ static class Art
         double m = z / r.Scale; int w = Math.Max(1, (int)Math.Round(r.W * m)), h = Math.Max(1, (int)Math.Round(r.H * m)); f = Resize(f, r.W, r.H, w, true); f = Resize(f, w, r.H, h, false);
         s = new Sprite(); s.W = w; s.H = h; s.Px = new int[w * h];
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { int j = (y * w + (flip ? w - 1 - x : x)) * 4; int al = B(f[j + 3], 255); s.Px[y * w + x] = al << 24 | B(f[j + 2], al) << 16 | B(f[j + 1], al) << 8 | B(f[j], al); }
-        s.X = flip ? -r.X - r.W / r.Scale : r.X; s.Y = r.Y; s.HeadX = flip ? -r.HeadX : r.HeadX; s.HeadY = r.HeadY; ready[id] = s; return s;
+        s.X = flip ? -r.X - r.W / r.Scale : r.X; s.Y = r.Y; s.HeadX = flip ? -r.HeadX : r.HeadX; s.HeadY = r.HeadY; if ((kept += w * h) > 20000000) { Forget(); kept = w * h; } // no máximo uns 80 MB de quadros prontos
+        ready[id] = s; return s;
     }
     static int B(float v, int max) { int i = (int)(v + 0.5f); return i < 0 ? 0 : i > max ? max : i; }
     static int[] Pixels(int off, int len)

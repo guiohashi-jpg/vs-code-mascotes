@@ -157,7 +157,7 @@
       const [key, i] = this.frame(), flip = this.dir < 0, x = this.cx, spot = this.spot;
       if (this.shown && this.shown[0] !== key) { this.old = [this.shown[0], this.shown[1], flip]; this.fade = 0; }
       this.shown = [key, i, flip];
-      this.fade = Math.min(1, this.fade + 0.12);
+      this.fade = Math.min(1, this.fade + 0.2);
       const fl = ground(), y = fl + this.y - (spot === 'almofada' ? 6.9 : spot === 'caixa' ? 3.4 : 0) * scale;
       if (spot === 'almofada') put('almofada', 0, x + this.dir * scale, fl + 0.8 * scale, scale * 1.3, flip);
       if (spot === 'caixa') put('caixa-tras', 0, x, fl, scale * 1.2, false);

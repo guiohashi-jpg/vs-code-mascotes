@@ -36,7 +36,7 @@ static class World
     public static Config Cfg; public static Cat Cookie, Millie; public static Action<Control, Point> Menu;
     static readonly List<Thing> things = new List<Thing>();
     static List<Plat> plats = new List<Plat>();
-    static Screen[] screens; static readonly Timer timer = new Timer(); static readonly Stopwatch clock = Stopwatch.StartNew();
+    static readonly int me = Process.GetCurrentProcess().Id; static Screen[] screens; static readonly Timer timer = new Timer(); static readonly Stopwatch clock = Stopwatch.StartNew();
     static double last, scanT, slowT, kickT, huntT, nextFly = 400; static int kicks; static bool hidden; static Point mouse; static double mouseStill = 9;
 
     static double R(double a, double b) { return a + Rnd.NextDouble() * (b - a); }
@@ -110,7 +110,7 @@ static class World
     }
     static void Scan()
     {
-        List<Plat> found = new List<Plat>(); List<RC> above = new List<RC>(); int me = Process.GetCurrentProcess().Id;
+        List<Plat> found = new List<Plat>(); List<RC> above = new List<RC>(); 
         if (Cfg.Climb) Win.EnumWindows(delegate(IntPtr h, IntPtr l)
         {
             if (!Win.IsWindowVisible(h) || Win.IsIconic(h)) return true;
