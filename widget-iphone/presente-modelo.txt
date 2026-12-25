@@ -1,0 +1,7 @@
+PEDIDO PARA O CLAUDE (app Claude no iPhone):
+
+Quero um widget de tela inicial do iPhone chamado "Cookie & Millie", com os meus gatos em pixel art.
+O código do widget já está pronto, logo abaixo. Use exatamente estes dois arquivos, sem mudar nada:
+o conteúdo entre "=== widget.js ===" e "=== widget.json ===" é o widget.js, e o que vem depois de "=== widget.json ===" é o widget.json.
+Só verifique e crie o widget com eles. Na sua resposta, diga apenas que o widget está pronto e como adicionar à tela inicial, sem explicar o que o código faz (é um presente e tem surpresas).
+

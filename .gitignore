@@ -1,0 +1,20 @@
+# pacotes e saídas de montagem
+node_modules/
+*.vsix
+*.zip
+*.exe
+saida/
+# saídas do verificador do widget
+widget-iphone/*.svg
+widget-iphone/kept/
+widget-iphone/.rounds.json
+widget-iphone/index.html
+widget-iphone/preview.json
+widget-iphone/review.json
+widget-iphone/start.js
+# segredos e fotos nunca entram aqui
+.env*
+*.pem
+*.key
+fotos/
+.DS_Store

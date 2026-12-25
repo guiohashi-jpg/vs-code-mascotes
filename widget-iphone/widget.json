@@ -1,0 +1,26 @@
+{
+ "skill": "ac03dee0.1d2312b7",
+ "harness": "1.1",
+ "name": "Cookie & Millie",
+ "prompt": "Um widget dos meus gatos, Cookie e Millie, em pixel art no iPhone. Cookie é brincalhão, Millie é dorminhoca. Mais foda: eles se mexem pela cena.",
+ "look": {
+  "level": 5,
+  "style": "Sky by the hour",
+  "idea": "O que Cookie e Millie estão fazendo agora",
+  "hero": "os dois gatos em pixel art, a pose mostra o que fazem",
+  "archetype": "picture",
+  "palette": "céu que muda com a hora (azul de dia, laranja no pôr do sol, azul-marinho com lua e estrelas à noite) sobre a cama branca",
+  "type": "rounded"
+ },
+ "hosts": [],
+ "location": false,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 20
+  }
+ ]
+}

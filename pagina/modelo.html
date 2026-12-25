@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cookie &amp; Millie</title>
+<meta name="claude:search" content="Página para baixar uma extensão do VS Code com dois gatinhos em pixel art, Cookie e Millie, que passeiam, brincam e dormem no painel de baixo do editor. Tem um botão de download do arquivo zip e o passo a passo para instalar. Fundo marrom escuro com destaque rosa e uma folha de sprites dos gatos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#2a1d17;--card:#3a2a22;--ink:#f7efe6;--soft:#d9c6b4;--pink:#ff5c8a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+main{max-width:860px;margin:0 auto;padding:40px 20px 56px}
+h1{font:600 clamp(36px,7vw,52px)/1.05 'Pixelify Sans',monospace;margin:0 0 10px}
+p{margin:0 0 14px;color:var(--soft)}
+.sheet{width:100%;image-rendering:pixelated;border-radius:14px;background:#1e1e1e;margin:22px 0 26px;display:block}
+button{font:700 18px Nunito,sans-serif;background:var(--pink);color:#2a1017;border:0;border-radius:12px;padding:14px 26px;min-height:52px;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button:disabled{opacity:.55;cursor:default}
+#msg{margin-top:12px;min-height:1.5em;color:var(--ink)}
+ol{padding-left:1.3em;margin:28px 0 0}
+li{margin:0 0 12px}
+b{color:var(--ink)}
+kbd{font:600 14px ui-monospace,monospace;background:var(--card);border-radius:5px;padding:1px 6px}
+h2{font:600 26px/1.1 'Pixelify Sans',monospace;margin:36px 0 6px}
+</style>
+</head>
+<body>
+<main>
+<h1>Cookie &amp; Millie</h1>
+<p>Os dois gatinhos pro painel de baixo do VS Code.</p>
+<button id="dl" disabled>Baixar 1.zip</button>
+<div id="msg">Preparando o download…</div>
+<img class="sheet" alt="Cookie e Millie em pixel art: sentados, piscando, andando e dormindo" src="{{PREVIA}}">
+<h2>Como instalar</h2>
+<ol>
+<li>Clique em <b>Baixar</b> ali em cima e confirme.</li>
+<li>Na pasta Downloads, clique com o botão direito em <b>1.zip</b> → <b>Extrair tudo…</b> → <b>Extrair</b>. Vai aparecer o arquivo <b>1.vsix</b>.</li>
+<li>No VS Code, aperte <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, digite <b>Install from VSIX</b> e escolha o <b>1.vsix</b> que você extraiu.</li>
+<li>Clique em <b>Reload</b> se aparecer. Os gatinhos ficam no painel de baixo (<kbd>Ctrl</kbd>+<kbd>J</kbd>), na aba <b>COOKIE &amp; MILLIE</b>.</li>
+</ol>
+</main>
+<script id="zip" type="text/plain">{{ZIP}}</script>
+<script>
+{
+  const btn = document.getElementById('dl');
+  const msg = document.getElementById('msg');
+  let dl = null;
+  const ready = () => { btn.disabled = false; msg.textContent = ''; };
+  if (window.claude && window.claude.use) {
+    window.claude.use('downloads').then((d) => {
+      dl = d;
+      if (d) ready();
+      else msg.textContent = 'O download não funciona por aqui. Abra esta página no navegador do computador.';
+    });
+  } else {
+    msg.textContent = 'O download não funciona por aqui. Abra esta página no navegador do computador.';
+  }
+  btn.addEventListener('click', async () => {
+    if (!dl) return;
+    const b64 = document.getElementById('zip').textContent.trim();
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    msg.textContent = '';
+    try {
+      await dl.save({ filename: '1.zip', data: bytes });
+      msg.textContent = 'Baixado! Agora é só seguir os passos aqui embaixo.';
+    } catch (e) {
+      const c = e && e.code;
+      if (c === 'declined') msg.textContent = 'Download cancelado. Clique de novo quando quiser.';
+      else if (c === 'rate_limited') msg.textContent = 'Já tem uma confirmação aberta. Responda ela ou espere um pouquinho e tente de novo.';
+      else if (c === 'host_unavailable') msg.textContent = 'Este app não consegue salvar arquivos. Abra esta página no navegador do computador.';
+      else msg.textContent = 'Não deu pra baixar por aqui. Abra esta página no navegador do computador.';
+    }
+  });
+}
+</script>
+</body>
+</html>

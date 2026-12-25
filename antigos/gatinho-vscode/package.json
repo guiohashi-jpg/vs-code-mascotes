@@ -1,0 +1,22 @@
+{
+  "name": "gatinho",
+  "displayName": "Gatinho",
+  "description": "Um gatinho pixel art que passeia, senta e dorme no seu VS Code.",
+  "version": "1.0.0",
+  "publisher": "gatinho-local",
+  "license": "MIT",
+  "engines": { "vscode": "^1.74.0" },
+  "categories": ["Other"],
+  "main": "./extension.js",
+  "contributes": {
+    "views": {
+      "explorer": [
+        { "type": "webview", "id": "gatinho.view", "name": "Gatinho" }
+      ]
+    },
+    "commands": [
+      { "command": "gatinho.pet", "title": "Gatinho: Fazer carinho" }
+    ]
+  },
+  "repository": { "type": "git", "url": "https://example.invalid/gatinho" }
+}
