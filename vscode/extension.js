@@ -13,15 +13,16 @@ class CatsView {
     this.view = view;
     const media = vscode.Uri.joinPath(this.uri, 'media');
     view.webview.options = { enableScripts: true, localResourceRoots: [media] };
-    const sprites = view.webview.asWebviewUri(vscode.Uri.joinPath(media, 'sprites.js'));
+    const base = view.webview.asWebviewUri(vscode.Uri.joinPath(media, 'gatos'));
+    const sprites = view.webview.asWebviewUri(vscode.Uri.joinPath(media, 'gatos', 'quadros.js'));
     const script = view.webview.asWebviewUri(vscode.Uri.joinPath(media, 'cats.js'));
     const n = nonce();
     view.webview.html = `<!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${n}' ${view.webview.cspSource};">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src ${view.webview.cspSource}; script-src 'nonce-${n}' ${view.webview.cspSource};">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>html,body{margin:0;padding:0;height:100%;overflow:hidden;color:var(--vscode-foreground)}canvas{display:block;width:100%;height:100%;cursor:pointer}</style>
-</head><body><canvas id="c"></canvas><script nonce="${n}" src="${sprites}"></script><script nonce="${n}" src="${script}"></script></body></html>`;
+</head><body><canvas id="c" data-base="${base}"></canvas><script nonce="${n}" src="${sprites}"></script><script nonce="${n}" src="${script}"></script></body></html>`;
   }
   send(type) { if (this.view) this.view.webview.postMessage({ type }); }
 }

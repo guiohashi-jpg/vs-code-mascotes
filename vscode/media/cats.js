@@ -1,34 +1,50 @@
-// Cookie & Millie — pets pixel art para o VS Code
+// Cookie & Millie — os dois gatinhos em 3D no painel do VS Code
 (function () {
-  // ---------- Sprites (gerados por tools/gen.js) ----------
-  const SP = window.CAT_SPRITES;
-  const mk = (c) => ({ sit: c.sit, blink: c.blink, walk: c.walk, sleep: c.sleep, w: SP.w, h: SP.h });
-  const SPR_COOKIE = mk(SP.cookie);
-  const SPR_MILLIE = mk(SP.millie);
-
-  const PAL_COOKIE = {
-    o: '#1c1310', R: '#3a2a22', I: '#6b4a3e', H: '#3d2c24', E: '#9fd4f5', G: '#4f86b0', K: '#a08068', N: '#22160f',
-    M: '#f7f2ea', C: '#f7f2ea', B: '#b0845a', S: '#94693f', F: '#8a6242', T: '#3d2c24', L: '#b0845a', P: '#f7f2ea',
-  };
-  const PAL_MILLIE = {
-    o: '#1c1310', R: '#33241d', I: '#6b4a3e', H: '#3a2a22', E: '#9fd4f5', G: '#4f86b0', K: '#a08068', N: '#22160f',
-    M: '#3a2a22', C: '#e3cda9', B: '#c29d76', S: '#a17c58', F: '#2e211b', T: '#3a2a22', L: '#4a362b', P: '#3a2a22',
-  };
+  // ---------- Desenhos (folhas geradas por arte3d/folhas.py) ----------
+  // cada folha tem os quadros de uma pose; x e y são o canto em "células", contado do meio do gato e do chão
+  const Q = window.GATOS.q, PX = window.GATOS.px;
+  const base = document.getElementById('c').dataset.base;
+  const imgs = {};
+  function sheet(key) {
+    if (!Q[key]) return null;
+    if (!imgs[key]) { imgs[key] = new Image(); imgs[key].src = base + '/' + key + '.webp'; }
+    return imgs[key].complete && imgs[key].naturalWidth ? imgs[key] : null;
+  }
+  // desenha o quadro i da folha com o meio do gato em (x, y). z = pixels por célula
+  function put(key, i, x, y, z, flip) {
+    const im = sheet(key), q = Q[key];
+    if (!im) return false;
+    const k = z / PX;
+    ctx.save();
+    ctx.translate(x, y);
+    if (flip) ctx.scale(-1, 1);
+    ctx.drawImage(im, (i % q.c) * (q.w + 2), Math.floor(i / q.c) * (q.h + 2), q.w, q.h, q.x * z, q.y * z, q.w * k, q.h * k);
+    ctx.restore();
+    return true;
+  }
+  const now0 = new Date();
+  const xmas = now0.getMonth() === 11 && now0.getDate() <= 26;
+  const CELLS_W = 34, CELLS_H = 40;
 
   // ---------- Canvas ----------
   const canvas = document.getElementById('c');
   const ctx = canvas.getContext('2d');
   let W = 300, Hc = 150, scale = 3, G = 0.36;
   function resize() {
-    W = canvas.width = window.innerWidth;
-    Hc = canvas.height = window.innerHeight;
-    scale = Math.max(2, Math.min(4, Math.floor(Hc / 40)));
+    const d = window.devicePixelRatio || 1;
+    W = window.innerWidth;
+    Hc = window.innerHeight;
+    canvas.width = Math.round(W * d);
+    canvas.height = Math.round(Hc * d);
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    scale = Math.max(1.7, Math.min(4.5, Hc / 58));
     G = scale * 0.12;
-    ctx.imageSmoothingEnabled = false;
   }
   window.addEventListener('resize', resize);
   resize();
-  const ground = () => Hc - 4;
+  const ground = () => Hc - 3 - 2 * scale;
 
   const rnd = (a, b) => a + Math.random() * (b - a);
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -48,14 +64,21 @@
       this.onArrive = null;
       this.bubble = null;
       this.visiting = false;
+      this.stride = 0;
+      this.since = 0;
+      this.shown = null;
+      this.fade = 1;
     }
-    get w() { return this.spr.w * scale; }
-    get h() { return this.spr.h * scale; }
+    get w() { return CELLS_W * scale; }
+    get h() { return CELLS_H * scale; }
+    // almofada e caixa só para a Millie
+    get spot() { return this === millie && this.y === 0 ? (this.state === 'sleep' ? 'almofada' : this.state === 'loaf' ? 'caixa' : null) : null; }
     get cx() { return this.x + this.w / 2; }
-    get top() { return ground() - this.h + this.y; }
+    get top() { return ground() - (this.state === 'sleep' ? (this === millie ? 28 : 21) : this.state === 'loaf' ? 34 : this.h / scale) * scale + this.y; }
     get busy() { return this.target != null; }
     say(t, life = 120) { this.bubble = { text: t, life }; }
     set(state, dur) {
+      if (state !== this.state) this.since = this.tick;
       this.state = state;
       this.target = null;
       this.onArrive = null;
@@ -73,6 +96,7 @@
     }
     update() {
       this.tick++;
+      const xBefore = this.x;
       if (this.y < 0 || this.vy < 0) {
         this.vy += G;
         this.y += this.vy;
@@ -101,37 +125,48 @@
         }
       }
       this.x = clamp(this.x, 0, maxX);
+      this.stride += Math.abs(this.x - xBefore) / scale / (this.state === 'run' ? 46 : 12.9);
 
       if (this.target == null && this.y === 0 && !this.controlled) {
         this.timer--;
         if (this.timer <= 0) this.brain();
       }
       if (this.state === 'sleep' && this.tick % 55 === 0) {
-        zs.push({ x: this.x + (this.dir > 0 ? this.w * 0.72 : this.w * 0.2), y: this.top + this.h * 0.45, life: 90, size: 9 + Math.random() * 4 });
+        zs.push({ x: this.cx + this.dir * 16 * scale, y: this.top + this.h * 0.12, life: 90, size: 9 + Math.random() * 4 });
       }
       if (this.bubble && --this.bubble.life <= 0) this.bubble = null;
     }
+    // pose e quadro deste instante
     frame() {
-      const s = this.spr;
-      if (this.y < 0) return s.walk[2];
-      if (this.state === 'walk') return s.walk[Math.floor(this.tick / 8) % 4];
-      if (this.state === 'run') return s.walk[Math.floor(this.tick / 4) % 4];
-      if (this.state === 'sleep') return s.sleep[Math.floor(this.tick / 50) % 2];
-      return this.tick % 200 < 8 ? s.blink : s.sit;
+      const at = (pose, turns) => { const n = Q[this.id + '-' + pose].n; return [this.id + '-' + pose, ((Math.floor(turns * n) % n) + n) % n]; };
+      const t = (this.tick - this.since) / 60;
+      if (this.y < 0) return at(this.vy < 0 ? 'jumpUp' : 'jumpDown', 0);
+      switch (this.state) {
+        case 'walk': return at('walk', this.stride);
+        case 'run': return at('run', this.stride);
+        case 'sleep': return at('sleep', t / 4.4);
+        case 'happy': return at('happy', t / 1.8);
+        case 'groom': return at('groom', t);
+        case 'play': return at('play', t / 0.8);
+        case 'loaf': return at('loaf', t / 4.6);
+        case 'stretch': return at('stretch', Math.min(0.95, 0.12 + t / 2));
+        default: return at('sit', t / 4);
+      }
     }
     draw() {
-      const rows = this.frame();
-      const x0 = this.x, y0 = this.top;
-      for (let r = 0; r < rows.length; r++) {
-        const row = rows[r];
-        for (let c = 0; c < row.length; c++) {
-          const col = this.pal[row[c]];
-          if (!col) continue;
-          const cx = this.dir < 0 ? this.spr.w - 1 - c : c;
-          ctx.fillStyle = col;
-          ctx.fillRect(Math.round(x0 + cx * scale), Math.round(y0 + r * scale), scale, scale);
-        }
-      }
+      const [key, i] = this.frame(), flip = this.dir < 0, x = this.cx, spot = this.spot;
+      if (this.shown && this.shown[0] !== key) { this.old = [this.shown[0], this.shown[1], flip]; this.fade = 0; }
+      this.shown = [key, i, flip];
+      this.fade = Math.min(1, this.fade + 0.12);
+      const fl = ground(), y = fl + this.y - (spot === 'almofada' ? 6.9 : spot === 'caixa' ? 3.4 : 0) * scale;
+      if (spot === 'almofada') put('almofada', 0, x + this.dir * scale, fl + 0.8 * scale, scale * 1.3, flip);
+      if (spot === 'caixa') put('caixa-tras', 0, x, fl, scale * 1.2, false);
+      const one = (k, n, f) => { const ok = put(k, n, x, y, scale, f); if (xmas) put(k + '-gorro', n, x, y, scale, f); return ok; };
+      if (this.fade < 1 && this.old) { ctx.globalAlpha = 1 - this.fade * this.fade; one(...this.old); ctx.globalAlpha = Math.min(1, this.fade * 1.6); }
+      const ok = one(key, i, flip);
+      if (!ok && this.old) { ctx.globalAlpha = 1; one(...this.old); }
+      ctx.globalAlpha = 1;
+      if (spot === 'caixa') put('caixa-frente', 0, x, fl, scale * 1.2, false);
     }
     hit(mx, my) {
       return mx >= this.x && mx <= this.x + this.w && my >= this.top - 6 && my <= ground() + 2;
@@ -139,16 +174,17 @@
   }
 
   const cookie = new Cat({
-    name: 'Cookie', spr: SPR_COOKIE, pal: PAL_COOKIE, x: 30,
+    name: 'Cookie', id: 'cookie', x: 30,
     walkSpeed: 0.45, runSpeed: 1.0,
-    dur: { walk: [120, 300], run: [60, 140], sit: [80, 200], sleep: [300, 600] },
+    dur: { walk: [120, 300], run: [60, 140], sit: [120, 300], groom: [180, 360], happy: [120, 160], stretch: [100, 110], sleep: [600, 1200] },
   });
   const millie = new Cat({
-    name: 'Millie', spr: SPR_MILLIE, pal: PAL_MILLIE, x: 160,
+    name: 'Millie', id: 'millie', x: 160,
     walkSpeed: 0.22, runSpeed: 0.5,
-    dur: { walk: [100, 220], run: [40, 80], sit: [120, 260], sleep: [900, 2000] },
+    dur: { walk: [100, 220], run: [40, 80], sit: [160, 320], groom: [240, 420], happy: [150, 200], stretch: [100, 110], loaf: [500, 1100], sleep: [900, 2000] },
   });
   const cats = [millie, cookie];
+  for (const c of ['cookie', 'millie']) for (const p of ['sit', 'walk', 'run', 'sleep', 'happy', 'jumpUp', 'jumpDown', 'stretch', 'play', 'groom']) { sheet(c + '-' + p); if (xmas) sheet(c + '-' + p + '-gorro'); }
   millie.set('sleep', 400);
   cookie.set('walk');
 
@@ -166,8 +202,9 @@
 
   // ---------- Interações entre os dois ----------
   function visit(a, b, run, cb) {
-    const left = b.x - a.w + 3 * scale;
-    const right = b.x + b.w - 3 * scale;
+    const near = b.spot === 'caixa' ? -4 : 1;
+    const left = b.x - a.w + near * scale;
+    const right = b.x + b.w - near * scale;
     let tx;
     if (left < 0) tx = right;
     else if (right > W - a.w) tx = left;
@@ -190,8 +227,7 @@
           millie.say(Math.random() < 0.15 ? WHISPER : 'prrr...', 160);
         } else if (r < 0.8) {
           // cutuca
-          cookie.set('sit', 90);
-          cookie.jump(0.5);
+          cookie.set('play', 90);
           millie.say(pick(['mrrr...', 'zzz... hmpf', '...']));
         } else {
           cookie.set('sit', 80);
@@ -202,8 +238,9 @@
       } else {
         if (r < 0.5) {
           // lambidinha
-          cookie.set('sit', 140);
-          millie.set('sit', 140);
+          cookie.set('happy', 160);
+          millie.dir = cookie.cx > millie.cx ? 1 : -1;
+          millie.set('happy', 160);
           heartsBetween(cookie, millie, 4);
           cookie.say('prrr');
         } else {
@@ -226,8 +263,9 @@
         heartsBetween(cookie, millie);
         if (Math.random() < 0.15) cookie.say(WHISPER, 160);
       } else {
-        millie.set('sit', 150);
-        cookie.set('sit', 150);
+        cookie.dir = millie.cx > cookie.cx ? 1 : -1;
+        millie.set('happy', 170);
+        cookie.set('happy', 170);
         millie.say('prrr');
         cookie.say('mrrp!');
         heartsBetween(cookie, millie, 4);
@@ -235,14 +273,24 @@
     });
   }
 
+  // não parar em cima um do outro: quem está por cima dá uns passos para o lado
+  function makeRoom(a, b) {
+    if (a.visiting || Math.abs(a.cx - b.cx) > 30 * scale || W < 80 * scale) return false;
+    const d = a.cx < b.cx ? -1 : 1, want = b.x + d * 38 * scale, ok = want >= 0 && want <= W - a.w;
+    a.goTo(ok ? want : b.x - d * 38 * scale, false, () => a.set('sit'));
+    return true;
+  }
+
   cookie.brain = function () {
+    if (makeRoom(this, millie)) return;
     const r = Math.random();
-    if (this.state === 'sleep') { this.set('sit'); if (Math.random() < 0.5) this.say('*espreguiça*'); return; }
+    if (this.state === 'sleep') { this.set('stretch'); if (Math.random() < 0.5) this.say('miaaau'); return; }
     if (r < 0.25) this.set('walk');
     else if (r < 0.40) { this.set('run'); }
     else if (r < 0.62) cookieVisitsMillie();
-    else if (r < 0.78) this.set('sit');
-    else if (r < 0.90) { this.set('sit', 60); this.jump(0.8); }
+    else if (r < 0.74) this.set('sit');
+    else if (r < 0.86) this.set('groom');
+    else if (r < 0.92) { this.set('sit', 60); this.jump(0.8); }
     else this.set('sleep');
   };
 
@@ -250,9 +298,11 @@
     const r = Math.random();
     if (this.state === 'sleep') {
       if (r < 0.65) this.set('sleep');
-      else { this.set('sit'); this.say('*bocejo*'); }
-    } else if (this.state === 'sit') {
-      if (r < 0.65) this.set('sleep');
+      else { this.set('stretch'); this.say('*bocejo*'); }
+    } else if (this.state === 'sit' || this.state === 'happy') {
+      if (r < 0.4) this.set('sleep');
+      else if (r < 0.62) this.set('loaf');
+      else if (r < 0.7) this.set('groom');
       else if (r < 0.85) millieVisitsCookie();
       else this.set('walk');
     } else {
@@ -279,7 +329,7 @@
 
   function updateBall() {
     if (!ball) return;
-    const r = 2 * scale;
+    const r = 2.7 * scale;
     ball.vy += G * 0.8;
     ball.by += ball.vy;
     if (ball.by >= 0) {
@@ -288,6 +338,7 @@
       ball.vx *= 0.97;
     }
     ball.x += ball.vx;
+    ball.turn = (ball.turn || 0) + ball.vx / (2 * Math.PI * r);
     if (ball.x < r) { ball.x = r; ball.vx = Math.abs(ball.vx) * 0.7; }
     if (ball.x > W - r) { ball.x = W - r; ball.vx = -Math.abs(ball.vx) * 0.7; }
     ball.life--;
@@ -302,14 +353,14 @@
         cookie.dir = d;
         ball.vx = d * rnd(1.5, 3.2) * scale * 0.6;
         ball.vy = -rnd(1, 2.4) * scale * 0.6;
-        if (Math.random() < 0.4) cookie.jump(0.6);
+        cookie.set('play', 60);
         if (chase.bats >= chase.max) {
           chase = null;
           cookie.controlled = false;
           cookie.set('sit', 120);
           cookie.say(pick(['prrr', 'mrrp!', '=^.^=']));
         }
-      } else if (cookie.y === 0) {
+      } else if (cookie.y === 0 && chase.cooldown < 6) {
         const tx = clamp(ball.x - cookie.w / 2, 0, Math.max(0, W - cookie.w));
         if (Math.abs(tx - cookie.x) > scale * 1.5) cookie.goTo(tx, true, () => {});
       }
@@ -332,9 +383,9 @@
     }
     const tx = clamp(mouse.x - cookie.w / 2, 0, Math.max(0, W - cookie.w));
     if (Math.abs(tx - cookie.x) > scale * 2) cookie.goTo(tx, true, () => {});
-    else if (cookie.state !== 'sit') {
+    else if (cookie.state !== 'play') {
       cookie.target = null;
-      cookie.state = 'sit';
+      cookie.state = 'play';
       cookie.dir = mouse.x > cookie.cx ? 1 : -1;
       if (mouse.y < cookie.top && Math.random() < 0.5) cookie.jump(0.9);
     }
@@ -358,16 +409,6 @@
   // ---------- Segredo ----------
   const SECRET = 'te amo 💝';
   const WHISPER = 'zzz... te amo';
-  const SECRET_HEART = [
-    '.oo...oo.',
-    'oppo.oppo',
-    'oppppwppo',
-    'opppppppo',
-    '.opppppo.',
-    '..opppo..',
-    '...opo...',
-    '....o....',
-  ];
   let secret = null; // { life }
   let petTimes = [];
 
@@ -375,17 +416,18 @@
     if (secret) return;
     ball = null; chase = null; cursorFollow = 0;
     const mid = W / 2;
-    const gap = Math.round(SECRET_HEART[0].length * Math.max(3, scale) / 2) + scale * 2;
+    const gap = -4 * scale;
     let arrived = 0;
-    const both = () => {
+    const both = (c) => {
+      c.state = 'sit'; // quem chega primeiro espera sentado
       if (++arrived < 2) return;
-      cookie.state = 'sit'; millie.state = 'sit';
+      cookie.state = 'happy'; millie.state = 'happy';
       cookie.dir = 1; millie.dir = -1;
       secret = { life: 480, t: 0 };
     };
     for (const c of cats) { c.controlled = true; c.visiting = true; c.bubble = null; }
-    cookie.goTo(mid - cookie.w - gap, true, both);
-    millie.goTo(mid + gap, true, both);
+    cookie.goTo(mid - cookie.w - gap, true, () => both(cookie));
+    millie.goTo(mid + gap, true, () => both(millie));
   }
 
   function updateSecret() {
@@ -404,21 +446,12 @@
   function drawSecret() {
     if (!secret) return;
     const fade = Math.min(1, secret.t / 30, secret.life / 40);
-    const s = Math.max(3, scale) + (Math.floor(secret.t / 20) % 2);
-    const hw = SECRET_HEART[0].length * s;
-    const top = Math.min(cookie.top, millie.top);
-    const x0 = Math.round(W / 2 - hw / 2);
-    const y0 = Math.round(top + cookie.h * 0.15);
-    const col = { o: '#7a1030', p: '#ff4d7d', w: '#ffd0dc' };
+    const beat = 1 + 0.06 * Math.sin(secret.t / 9), top = Math.min(cookie.top, millie.top);
     ctx.globalAlpha = fade;
-    for (let r = 0; r < SECRET_HEART.length; r++)
-      for (let c = 0; c < SECRET_HEART[r].length; c++) {
-        const k = SECRET_HEART[r][c];
-        if (col[k]) { ctx.fillStyle = col[k]; ctx.fillRect(x0 + c * s, y0 + r * s, s, s); }
-      }
+    put('coracao', 0, W / 2, ground() - (xmas ? 40 : 38) * scale + 6 * scale * (beat - 1), scale * 0.62 * beat, false);
     ctx.font = 'bold 14px sans-serif';
     const tw = ctx.measureText(SECRET).width;
-    const ty = Math.max(15, top - 4);
+    const ty = Math.max(15, top - 8 * scale);
     ctx.lineWidth = 3;
     ctx.strokeStyle = '#1c1310';
     ctx.strokeText(SECRET, W / 2 - tw / 2, ty);
@@ -429,48 +462,42 @@
 
   // ---------- Desenho ----------
   function drawHeart(x, y, s, alpha) {
-    const H = ['.pp.pp.', 'ppppppp', 'ppppppp', '.ppppp.', '..ppp..', '...p...'];
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = '#ff5c8a';
-    for (let r = 0; r < H.length; r++)
-      for (let c = 0; c < H[r].length; c++)
-        if (H[r][c] !== '.') ctx.fillRect(Math.round(x + c * s), Math.round(y + r * s), s, s);
+    ctx.globalAlpha = Math.max(0, alpha);
+    put('coracao', 0, x + 8, y + 8, s, false);
     ctx.globalAlpha = 1;
   }
 
   function drawBall() {
     if (!ball) return;
-    const r = 2 * scale;
-    const cx = ball.x, cy = ground() - r + ball.by;
+    const n = Q.bola.n, i = ((Math.floor((ball.turn || 0) * n) % n) + n) % n;
     ctx.globalAlpha = Math.min(1, ball.life / 60);
-    ctx.fillStyle = '#e8475f';
-    ctx.fillRect(Math.round(cx - r), Math.round(cy - r + scale), r * 2, r * 2 - scale * 2);
-    ctx.fillRect(Math.round(cx - r + scale), Math.round(cy - r), r * 2 - scale * 2, r * 2);
-    ctx.fillStyle = '#ffb3c0';
-    ctx.fillRect(Math.round(cx - scale), Math.round(cy - r + scale), scale, scale);
+    put('bola', i, ball.x, ground() + ball.by, scale, false);
     ctx.globalAlpha = 1;
   }
 
   function drawBubble(cat, text, yOff) {
-    ctx.font = '12px sans-serif';
-    const tw = ctx.measureText(text).width;
-    const bx = clamp(cat.cx - tw / 2 - 6, 2, Math.max(2, W - tw - 14));
-    const by = cat.top - 22 - yOff;
-    ctx.fillStyle = '#fff';
-    ctx.strokeStyle = '#1c1310';
-    ctx.lineWidth = 1;
+    ctx.font = '600 12px "Segoe UI", system-ui, sans-serif';
+    const tw = ctx.measureText(text).width, bw = tw + 18;
+    const bx = clamp(cat.cx - bw / 2, 2, Math.max(2, W - bw - 2)), by = Math.max(2, cat.top - 25 - yOff - (xmas ? 3 * scale : 0));
+    const tip = clamp(cat.cx, bx + 14, bx + bw - 14);
+    ctx.save();
+    ctx.shadowColor = 'rgba(20,12,24,0.35)';
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetY = 2;
+    ctx.fillStyle = '#fffdf9';
     ctx.beginPath();
-    ctx.rect(Math.round(bx) + 0.5, Math.round(by) + 0.5, tw + 12, 17);
+    ctx.roundRect(bx, by, bw, 21, 10);
+    ctx.moveTo(tip - 5, by + 20);
+    ctx.lineTo(tip + 5, by + 20);
+    ctx.lineTo(tip, by + 27);
     ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#1c1310';
-    ctx.fillText(text, bx + 6, by + 13);
+    ctx.restore();
+    ctx.fillStyle = '#3a2822';
+    ctx.fillText(text, bx + 9, by + 15);
   }
 
   function render() {
     ctx.clearRect(0, 0, W, Hc);
-    ctx.fillStyle = 'rgba(128,128,128,0.18)';
-    ctx.fillRect(0, Hc - 4, W, 4);
 
     const order = cats.slice().sort((a, b) => (a.state === 'sleep' ? -1 : 0) - (b.state === 'sleep' ? -1 : 0) || (a.y < 0) - (b.y < 0));
     for (const c of order) c.draw();
@@ -481,11 +508,11 @@
     for (const z of zs) {
       ctx.globalAlpha = Math.min(1, z.life / 40);
       ctx.fillStyle = fg;
-      ctx.font = `bold ${z.size}px monospace`;
+      ctx.font = `bold ${z.size + scale}px "Segoe UI", system-ui, sans-serif`;
       ctx.fillText('z', z.x, z.y);
       ctx.globalAlpha = 1;
     }
-    const hs = Math.max(2, scale - 1);
+    const hs = Math.max(0.7, scale * 0.3);
     for (const h of hearts) drawHeart(h.x, h.y, hs, Math.min(1, h.life / 30));
 
     // nome ao passar o mouse
@@ -527,8 +554,8 @@
     heartsAt(c.cx - 8, c.top - 4);
     if (c === cookie) {
       if (chase || cursorFollow) return;
-      cookie.set('sit', 140);
-      cookie.jump(0.7);
+      cookie.set('happy', 150);
+      if (Math.random() < 0.3) cookie.jump(0.7);
       cookie.say(pick(['miau!', 'mrrp!', 'prrr', 'brinca comigo?']));
     } else {
       if (millie.state === 'sleep') {
@@ -536,7 +563,7 @@
         millie.timer += 300; // carinho dá mais sono
       } else {
         millie.say(pick(['prrr', 'prrr...', '*bocejo*']));
-        millie.set('sit', 90);
+        millie.set(millie.state === 'loaf' ? 'loaf' : 'happy', 170);
       }
     }
   }

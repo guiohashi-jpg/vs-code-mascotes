@@ -97,7 +97,7 @@ function loaf(who, o = {}) {
 }
 
 // brincando: bumbum para cima, patinha no ar
-function play(who, up) {
+function play(who, up, o = {}) {
   const a = new Art(), ck = who === 'cookie', f = ck ? 1 : 1.12;
   tail(a, who, up ? [[9, 20], [4, 16], [7, 10], [ck ? 3.4 : 5, 5.6]] : [[9, 20], [ck ? 2.4 : 5, 17], [ck ? 3.4 : 5, 10], [9, 6]]);
   a.tube([[14, 26], [15, 32], [14, 36.4]], [3.4, 2.4, 1.9], 'L', { bias: -0.26 }); a.ell(15, 37.5, 2.7, 1.7, ck ? 'C' : 'D', { bias: -0.2 });
@@ -106,8 +106,37 @@ function play(who, up) {
   if (ck) a.ell(30.6, 31.6, 4.6, 4.6, 'C'); else a.ell(29.5, 30, 7, 6.4, 'C', { bias: -0.06, tuft: 13, tuftK: 0.2, fur: 1 });
   a.tube([[29, 33], [33, 36.6], [38, 37]], [2.8, 2.1, 1.8], 'L', { edge: 1 }); paw(a, who, 39.4, 37.3);
   if (!up) { a.tube([[31, 32], [37, 34.6], [41, 36.4]], [2.6, 2.1, 1.8], 'L', { edge: 1, bias: 0.04 }); paw(a, who, 43, 36.8); }
-  head(a, 32.6, 22.6, who, {});
+  head(a, 32.6, 22.6 + (o.low || 0), who, o);
   if (up) { a.tube([[35, 33], [42, 33], [43.4, 27]], [2.4, 2.1, 1.9], 'L', { edge: 1, bias: 0.04 }); a.ell(43.4, 25, 2.5, 2.4, ck ? 'C' : 'D', { bias: ck ? 0.12 : 0.02, edge: 1 }); }
+  return pack(a.finish(), a.head);
+}
+
+// no colo: pendurado pelo cangote, patinhas soltas
+function held(who, sw) {
+  const a = new Art(), ck = who === 'cookie', f = ck ? 1 : 1.12, x = 24, k = sw ? 1 : -1;
+  tail(a, who, [[x - 2, 32], [x - 6 - k, 36], [x - 12 - k, 35], [x - 13 - k * 2, 28]]);
+  for (const s of [-1, 1]) { a.tube([[x + s * 3.6, 30], [x + s * 4.6, 34], [x + s * 4.2 + k * 0.8, 36.6]], [3.2, 2.5, 2], 'L', { edge: 1, bias: s < 0 ? -0.1 : 0 }); a.ell(x + s * 4.4 + k * 0.8, 37.4, 2.6, 2, ck ? 'C' : 'D', { bias: ck ? 0.1 : 0, edge: 1 }); }
+  a.ell(x, 27, 6.6 * f, 8.6, 'B', { ...BODY(who), ...T(who, 17, 0.12) });
+  if (ck) a.poly([[x - 4.4, 18], [x + 5, 18], [x + 3.4, 25], [x + 0.6, 31], [x - 2.4, 25]], 'C', { bias: -0.06 }); else a.ell(x + 0.4, 21.4, 7.4, 5.6, 'C', { bias: -0.04, tuft: 13, tuftK: 0.22, fur: 1 });
+  for (const s of [-1, 1]) { a.tube([[x + s * 4.6, 20.4], [x + s * 6.6, 24], [x + s * 5.8 - k * 0.7, 27.4]], [2.5, 2.2, 1.9], 'L', { edge: 1 }); a.ell(x + s * 5.8 - k * 0.7, 28.6, 2.4, 1.9, ck ? 'C' : 'D', { bias: ck ? 0.1 : 0, edge: 1 }); }
+  head(a, x + 0.4, 13.7, who, { eye: ck ? 'wide' : 'half', turn: 0, earsBack: 0 });
+  return pack(a.finish(), a.head);
+}
+
+// lambendo a patinha
+function groom(who, k) {
+  const a = new Art(), ck = who === 'cookie', x = 21, f = ck ? 1 : 1.12;
+  tail(a, who, [[x + 5, 36.5], [x + 14, 39], [x + 21, 35], [x + 18, 27]]);
+  a.ell(x - 0.6, 27, 8.4 * f, 11, 'B', { ...BODY(who), ...T(who, 17, 0.12) });
+  a.ell(x - 3, 32.4, 9.4 * f, 6.4, 'B', { ...BODY(who), ...T(who, 15, 0.1) });
+  a.ell(x - 6.6, 33.6, 5.6 * f, 5, 'B', { ...BODY(who), edge: 'all' });
+  a.tube([[x + 0.6, 26], [x + 0.6, 31], [x + 0.6, 36.4]], [2.6, 2.4, 2.1], 'L', { edge: 1, fade: (px, py) => (31 - py) * 0.03 });
+  if (ck) { a.ell(x + 3.4, 21.6, 6, 5, 'C', { bias: -0.08 }); a.poly([[x - 2, 22], [x + 9, 22], [x + 6, 29], [x + 3.7, 36], [x + 1.6, 29]], 'C', { bias: -0.1 }); } else a.ell(x + 3, 23.5, 8.8, 6.4, 'C', { bias: -0.04, tuft: 13, tuftK: 0.22, fur: 1 });
+  paw(a, who, x + 0.9, 37.4); paw(a, who, x - 7, 37.7, 4, 1.7);
+  head(a, x + 3.5, 15.4 + k * 0.8, who, { eye: 'shut', turn: 1 });
+  a.tube([[x + 7, 28], [x + 13.4, 29], [x + 9.4 + k, 23.4]], [2.6, 2.3, 2], 'L', { edge: 1, bias: 0.02 });
+  a.ell(x + 7.8 + k, 21.6 - k, 2.7, 2.2, ck ? 'C' : 'D', { bias: ck ? 0.1 : 0.04, edge: 1 });
+  a.set(x + 5, 21 - k, 'F'); a.set(x + 5, 22 - k, 'F');
   return pack(a.finish(), a.head);
 }
 
@@ -133,6 +162,7 @@ function build(who) {
     walk: [0, 1, 2, 3].map((p) => walk(who, p)), run: [0, 1].map((p) => run(who, p)),
     sleep: [sleep(who, 0), sleep(who, 1)], loaf: loaf(who, { eye: awake }), loafBlink: loaf(who, { eye: 'shut' }),
     play: [play(who, 1), play(who, 0)], eat: [eat(who, 0), eat(who, 1)], back: backTurned(who), face: face(who, who === 'millie' ? 'half' : 'open'), faceHappy: face(who, 'happy'), startled: sit(who, { eye: 'wide', tail: 2 }), mad: sit(who, { eye: 'mad', earsBack: 1 }),
+    held: [held(who, 0), held(who, 1)], groom: [groom(who, 0), groom(who, 1)], stretch: play(who, 0, { eye: 'shut', low: 1 }),
   };
 }
 module.exports = { build };

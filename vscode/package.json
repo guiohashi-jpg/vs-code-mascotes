@@ -1,8 +1,8 @@
 {
   "name": "cookie-e-millie",
   "displayName": "Cookie & Millie",
-  "description": "Cookie e Millie, em pixel art, passeando, brincando e dormindo no seu VS Code.",
-  "version": "1.3.0",
+  "description": "Cookie e Millie, em 3D, passeando, brincando e dormindo no seu VS Code.",
+  "version": "2.0.0",
   "publisher": "gatinhos-local",
   "license": "MIT",
   "engines": {
